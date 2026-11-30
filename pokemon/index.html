@@ -22,6 +22,11 @@
         .stat .label { color: var(--muted); }
         .bar { height: 8px; background: var(--surface); border-radius: 4px; overflow: hidden; }
         .bar div { height: 100%; background: var(--accent); }
+        img { cursor: pointer; }
+        .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
+        .nav button { font: inherit; font-size: 0.85rem; color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.4rem 1rem; cursor: pointer; }
+        .nav button:hover { border-color: var(--accent); color: var(--accent); }
+        .nav a { font-size: 0.8rem; color: var(--muted); text-decoration: none; }
     </style>
 </head>
 <body>
@@ -31,6 +36,11 @@
         <h1 id="name">Loading…</h1>
         <div class="types" id="types"></div>
         <div id="stats"></div>
+        <div class="nav">
+            <button id="prev" aria-label="Previous Pokémon">← Prev</button>
+            <a href="#" id="today">today</a>
+            <button id="next" aria-label="Next Pokémon">Next →</button>
+        </div>
     </main>
     <script>
         const saved = localStorage.getItem('theme');
@@ -39,19 +49,36 @@
         // Same formula as the iPhone widget: 389 is coprime with 1025, so every
         // Pokémon shows once before any repeats.
         const LABELS = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
-        fetch('pokemon.json').then(r => r.json()).then(list => {
-            const now = new Date();
-            const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
-            const p = list[(day * 389) % list.length];
+        let list, i;
+        function show() {
+            const p = list[i];
+            history.replaceState(null, '', '#' + p.id);
             document.getElementById('num').textContent = '#' + String(p.id).padStart(4, '0');
             const img = document.getElementById('img');
             img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${p.id}.png`;
             img.alt = p.name;
             document.getElementById('name').textContent = p.name;
             document.getElementById('types').innerHTML = p.types.map(t => `<span>${t}</span>`).join('');
-            document.getElementById('stats').innerHTML = p.stats.map((v, i) =>
-                `<div class="stat"><span class="label">${LABELS[i]}</span><span>${v}</span><div class="bar"><div style="width:${Math.min(v / 2.55, 100)}%"></div></div></div>`
+            document.getElementById('stats').innerHTML = p.stats.map((v, k) =>
+                `<div class="stat"><span class="label">${LABELS[k]}</span><span>${v}</span><div class="bar"><div style="width:${Math.min(v / 2.55, 100)}%"></div></div></div>`
             ).join('');
+        }
+        function todayIndex() {
+            const now = new Date();
+            const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
+            return (day * 389) % list.length;
+        }
+        const go = d => { i = (i + d + list.length) % list.length; show(); };
+        fetch('pokemon.json').then(r => r.json()).then(data => {
+            list = data;
+            const fromHash = parseInt(location.hash.slice(1), 10);
+            i = fromHash >= 1 && fromHash <= list.length ? fromHash - 1 : todayIndex();
+            show();
+            document.getElementById('img').onclick = () => go(1);
+            document.getElementById('next').onclick = () => go(1);
+            document.getElementById('prev').onclick = () => go(-1);
+            document.getElementById('today').onclick = e => { e.preventDefault(); i = todayIndex(); show(); };
+            document.onkeydown = e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
         });
     </script>
 </body>
