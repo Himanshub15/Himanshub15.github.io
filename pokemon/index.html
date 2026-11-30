@@ -5,6 +5,8 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://raw.githubusercontent.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="no-referrer">
     <title>Pokémon of the Day</title>
     <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -22,9 +24,10 @@
         .stat .label { color: var(--muted); }
         .bar { height: 8px; background: var(--surface); border-radius: 4px; overflow: hidden; }
         .bar div { height: 100%; background: var(--accent); }
-        img { cursor: pointer; }
+        img { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        .nav a { padding: 0.6rem; }
         .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
-        .nav button { font: inherit; font-size: 0.85rem; color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.4rem 1rem; cursor: pointer; }
+        .nav button { font: inherit; font-size: 0.85rem; color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.6rem 1.2rem; min-height: 44px; cursor: pointer; touch-action: manipulation; }
         .nav button:hover { border-color: var(--accent); color: var(--accent); }
         .nav a { font-size: 0.8rem; color: var(--muted); text-decoration: none; }
     </style>
@@ -50,6 +53,12 @@
         // Pokémon shows once before any repeats.
         const LABELS = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
         let list, i;
+        function el(tag, cls, text) {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text) n.textContent = text;
+            return n;
+        }
         function show() {
             const p = list[i];
             history.replaceState(null, '', '#' + p.id);
@@ -58,10 +67,16 @@
             img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${p.id}.png`;
             img.alt = p.name;
             document.getElementById('name').textContent = p.name;
-            document.getElementById('types').innerHTML = p.types.map(t => `<span>${t}</span>`).join('');
-            document.getElementById('stats').innerHTML = p.stats.map((v, k) =>
-                `<div class="stat"><span class="label">${LABELS[k]}</span><span>${v}</span><div class="bar"><div style="width:${Math.min(v / 2.55, 100)}%"></div></div></div>`
-            ).join('');
+            document.getElementById('types').replaceChildren(...p.types.map(t => el('span', '', t)));
+            document.getElementById('stats').replaceChildren(...p.stats.map((v, k) => {
+                const fill = el('div');
+                fill.style.width = Math.min(v / 2.55, 100) + '%';
+                const bar = el('div', 'bar');
+                bar.append(fill);
+                const row = el('div', 'stat');
+                row.append(el('span', 'label', LABELS[k]), el('span', '', String(v)), bar);
+                return row;
+            }));
         }
         function todayIndex() {
             const now = new Date();
