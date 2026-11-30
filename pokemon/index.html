@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://raw.githubusercontent.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
-    <title>Pokémon of the Day</title>
+    <title>Pokémon of the Hour</title>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root { --bg: #fdfdfd; --fg: #282728; --muted: #7a7a7a; --border: #ece9e9; --surface: #f3f3f3; --t: #A8A77A; }
@@ -70,7 +70,7 @@
         </article>
         <div class="nav">
             <button id="prev" aria-label="Previous Pokémon">← Prev</button>
-            <a href="#" id="today">today</a>
+            <a href="#" id="current">now</a>
             <button id="next" aria-label="Next Pokémon">Next →</button>
         </div>
     </main>
@@ -100,7 +100,8 @@
         let list, i;
         function show() {
             const p = list[i];
-            history.replaceState(null, '', '#' + p.id);
+            // No hash for the current pick, so reloading next hour shows the new one.
+            history.replaceState(null, '', location.pathname + (i === currentIndex() ? '' : '#' + p.id));
             document.documentElement.style.setProperty('--t', TYPE_COLORS[p.types[0]] || TYPE_COLORS.normal);
             $('name').textContent = p.name;
             $('hp').textContent = p.stats[0];
@@ -124,21 +125,21 @@
             }));
             $('total').textContent = 'TOTAL ' + p.stats.reduce((a, b) => a + b, 0);
         }
-        function todayIndex() {
+        function currentIndex() {
             const now = new Date();
-            const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
-            return (day * 389) % list.length;
+            const hour = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()) / 36e5;
+            return (hour * 389) % list.length;
         }
         const go = d => { i = (i + d + list.length) % list.length; show(); };
         fetch('pokemon.json').then(r => r.json()).then(data => {
             list = data;
             const fromHash = parseInt(location.hash.slice(1), 10);
-            i = fromHash >= 1 && fromHash <= list.length ? fromHash - 1 : todayIndex();
+            i = fromHash >= 1 && fromHash <= list.length ? fromHash - 1 : currentIndex();
             show();
             $('art').onclick = () => go(1);
             $('next').onclick = () => go(1);
             $('prev').onclick = () => go(-1);
-            $('today').onclick = e => { e.preventDefault(); i = todayIndex(); show(); };
+            $('current').onclick = e => { e.preventDefault(); i = currentIndex(); show(); };
             document.onkeydown = e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
         });
     </script>
